@@ -11,7 +11,7 @@ Plany pięter, okablowanie i ewidencja sprzętu IT w przeglądarce.
 - **Budynki i piętra** z miniaturami, klonowaniem i wyszukiwarką sprzętu we wszystkich budynkach.
 - **Edytor planu:** ściany i pokoje w metrach, 52 obiekty, prowadnice, wyrównywanie, warstwy, minimapa, cofanie zmian, obsługa dotyku.
 - **Mapa zakładu:** hale do setek metrów, stanowiska z automatyczną numeracją i powielaniem w rzędzie, maszyny, regały; obrys linii produkcyjnej jest opcjonalny.
-- **Własne obiekty:** przycisk „Nowy obiekt” dodaje do listy rodzaj z nazwą, wymiarami i kolorem, wspólny dla wszystkich pięter.
+- **Własne obiekty:** przycisk „Nowy obiekt” dodaje do listy rodzaj z nazwą, wymiarami, kolorem i opcjonalną emotką, wspólny dla wszystkich pięter.
 - **Podkład:** rzut z PDF, skanu lub zdjęcia pod planem; skalę ustawia się, wskazując odcinek o znanej długości.
 - **Sieć i sprzęt:** kable LAN, światłowód, 230 V i HDMI oraz karty urządzeń (pracownik, model, IP, MAC, S/N, port).
 - **Ewidencja:** lista sprzętu z piętra lub ze wszystkich budynków, filtry, sortowanie, wykrywanie powtórzonych IP, MAC i S/N.

@@ -274,7 +274,7 @@ export function EditorPage({ shell, floorId, focusId }: EditorPageProps) {
               title: el.props.label || el.props.employee || typeName(el),
               subtitle: [el.props.department, el.props.model, el.props.ipAddress].filter(Boolean).join(' · '),
               badge: el.props.serialNumber,
-              icon: <AssetIcon type={el.type} color={el.props.borderColor} />
+              icon: <AssetIcon type={el.type} color={el.props.borderColor} icon={el.props.icon} />
             }))}
           onSelect={(id) => engine?.focusElement(id)}
         />

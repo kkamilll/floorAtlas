@@ -34,6 +34,8 @@ export interface ElementProps {
   borderColor?: string;
   /** Nazwa własnego rodzaju obiektu, np. „Wózek widłowy”. */
   kind?: string;
+  /** Emotka własnego obiektu. */
+  icon?: string;
   [key: string]: string | number | boolean | null | undefined;
 }
 
@@ -61,6 +63,8 @@ export interface CustomAsset {
   color: string;
   /** Sprzęt trafia do ewidencji. */
   isDevice: boolean;
+  /** Emotka; pusta oznacza brak. */
+  icon: string;
 }
 
 export interface MapElement {
@@ -215,6 +219,7 @@ export interface GlobalSearchResult {
   label: string;
   kind: string;
   color: string;
+  icon: string;
   model: string;
   ipAddress: string;
   serialNumber: string;

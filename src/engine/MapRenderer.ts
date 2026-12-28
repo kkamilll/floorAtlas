@@ -606,7 +606,20 @@ export class MapRenderer extends MapCamera {
     // Z daleka obrys ma nadal co najmniej piksel.
     ctx.lineWidth = Math.max(active ? 3 : 1.8, 1 / this.scale);
     ctx.stroke();
-    this.renderFittedLabel(ctx, el, label, this.isLight ? '#24262a' : '#ececec');
+    const ink = this.isLight ? '#24262a' : '#ececec';
+    const { icon } = el.props;
+    if (!icon) {
+      this.renderFittedLabel(ctx, el, label, ink);
+      return;
+    }
+    // Emotka nad nazwą, a gdy nazwa byłaby nieczytelna, sama emotka na całym obiekcie.
+    const labeled = this.renderFittedLabel(ctx, el, label, ink, { y: h * 0.3, maxSize: h * 0.26 });
+    const size = labeled ? Math.min(h * 0.46, w * 0.7) : Math.min(w, h) * 0.7;
+    ctx.font = `${size}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(icon, 0, labeled ? -h * 0.14 : 0);
   }
 
   /** Podpis na środku obiektu, dopasowany do jego rozmiaru; znika, gdy byłby nieczytelny. */
@@ -614,20 +627,22 @@ export class MapRenderer extends MapCamera {
     ctx: CanvasRenderingContext2D,
     el: MapElement,
     label: string | undefined,
-    color: string
-  ) {
+    color: string,
+    { y, maxSize } = { y: 0, maxSize: el.height * 0.55 }
+  ): boolean {
     const text = String(label ?? '');
-    if (!text || !this.showLabels) return;
+    if (!text || !this.showLabels) return false;
     const font = (size: number) => `600 ${size}px "Segoe UI", system-ui, sans-serif`;
-    const wanted = Math.min(13 / Math.min(1, this.scale), el.height * 0.55);
+    const wanted = Math.min(13 / Math.min(1, this.scale), maxSize);
     ctx.font = font(wanted);
     const size = wanted * Math.min(1, (el.width - 6) / ctx.measureText(text).width);
-    if (size * this.scale < 6) return;
+    if (size * this.scale < 6) return false;
     ctx.font = font(size);
     ctx.fillStyle = color;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, 0, 0);
+    ctx.fillText(text, 0, y);
+    return true;
   }
 
   private renderAssetLabels(ctx: CanvasRenderingContext2D, el: MapElement, isLight: boolean) {

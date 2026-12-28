@@ -211,7 +211,7 @@ test('podkład: wgranie, położenie, klonowanie i usuwanie', async () => {
 });
 
 test('własne rodzaje obiektów: dodawanie, zmiana, usuwanie', async () => {
-  const input = { name: 'Wózek widłowy', width: 100, height: 48, color: '#b7853a', isDevice: false };
+  const input = { name: 'Wózek widłowy', width: 100, height: 48, color: '#b7853a', isDevice: false, icon: '🚜' };
   const { status, data } = await admin.call('POST', '/custom-assets', input);
   assert.equal(status, 201);
   assert.equal((await admin.call('POST', '/custom-assets', { ...input, name: 'WÓZEK widłowy' })).status, 409);

@@ -15,11 +15,12 @@ interface AssetRow {
   height: number;
   color: string;
   isDevice: number;
+  icon: string;
 }
 
 function readAssets() {
   const rows = db
-    .prepare('SELECT id, name, width, height, color, is_device AS isDevice FROM custom_assets')
+    .prepare('SELECT id, name, width, height, color, is_device AS isDevice, icon FROM custom_assets')
     .all() as unknown as AssetRow[];
   return rows
     .map((row) => ({ ...row, isDevice: row.isDevice === 1 }))
@@ -38,25 +39,25 @@ customAssetsRouter.get('/', ...canRead, (_req, res) => {
 });
 
 customAssetsRouter.post('/', ...canWrite, (req, res) => {
-  const { name, width, height, color, isDevice } = parse(CustomAssetSchema, req.body);
+  const { name, width, height, color, isDevice, icon } = parse(CustomAssetSchema, req.body);
   assertNameIsFree(name);
   if (readAssets().length >= MAX_ASSETS) {
     throw new HttpError(400, `Lista może mieć najwyżej ${MAX_ASSETS} własnych obiektów.`);
   }
   const id = newId('own');
   db.prepare(
-    'INSERT INTO custom_assets (id, name, width, height, color, is_device) VALUES (?, ?, ?, ?, ?, ?)'
-  ).run(id, name, width, height, color, Number(isDevice));
+    'INSERT INTO custom_assets (id, name, width, height, color, is_device, icon) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run(id, name, width, height, color, Number(isDevice), icon);
   res.status(201).json({ id });
 });
 
 customAssetsRouter.put('/:id', ...canWrite, (req, res) => {
   const id = parse(IdSchema, req.params.id);
-  const { name, width, height, color, isDevice } = parse(CustomAssetSchema, req.body);
+  const { name, width, height, color, isDevice, icon } = parse(CustomAssetSchema, req.body);
   assertNameIsFree(name, id);
   const { changes } = db
-    .prepare('UPDATE custom_assets SET name = ?, width = ?, height = ?, color = ?, is_device = ? WHERE id = ?')
-    .run(name, width, height, color, Number(isDevice), id);
+    .prepare('UPDATE custom_assets SET name = ?, width = ?, height = ?, color = ?, is_device = ?, icon = ? WHERE id = ?')
+    .run(name, width, height, color, Number(isDevice), icon, id);
   if (!changes) throw new HttpError(404, 'Tego obiektu nie ma już na liście.');
   res.json({ success: true });
 });

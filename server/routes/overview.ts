@@ -168,6 +168,7 @@ overviewRouter.get('/search', ...canRead, (req, res) => {
         label: props.label || '',
         kind: props.kind || '',
         color: props.borderColor || '',
+        icon: props.icon || '',
         model: props.model || '',
         ipAddress: props.ipAddress || '',
         serialNumber: props.serialNumber || '',

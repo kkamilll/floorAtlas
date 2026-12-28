@@ -26,6 +26,7 @@ import type { AlignDirection, Cable, CableTypeId, DeviceStatusId, MapElement } f
 import { errorMessage } from '../../services/api';
 import { AssetIcon } from '../ui/AssetIcon';
 import { ColorPicker } from '../ui/ColorPicker';
+import { EmojiPicker } from '../ui/EmojiPicker';
 import { useFeedback } from '../ui/Feedback';
 import { NumberField } from './NumberField';
 
@@ -218,7 +219,7 @@ function ElementInspector({ engine, el }: { engine: OfficeCanvas; el: MapElement
   return (
     <>
       <div className="inspector-title">
-        <AssetIcon type={el.type} color={el.props.borderColor} />
+        <AssetIcon type={el.type} color={el.props.borderColor} icon={el.props.icon} />
         <h3>{typeName(el)}</h3>
       </div>
       {isITAsset(el.type) && <DeviceFields engine={engine} el={el} />}
@@ -256,6 +257,9 @@ function ElementInspector({ engine, el }: { engine: OfficeCanvas; el: MapElement
           value={el.props.borderColor}
           onChange={(borderColor) => engine.updateElement(el.id, {}, { borderColor })}
         />
+      )}
+      {el.type.startsWith('custom_') && (
+        <EmojiPicker value={el.props.icon} onChange={(icon) => engine.updateElement(el.id, {}, { icon })} />
       )}
       <ElementCables engine={engine} el={el} />
       <section>

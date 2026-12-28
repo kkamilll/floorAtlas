@@ -8,12 +8,17 @@ import { boundsOf, elementBounds } from '../src/engine/geometry';
 import { inventoryToCSV } from '../src/exporters/csv';
 import { slugify } from '../src/exporters/files';
 import { findDuplicates } from '../src/lib/duplicates';
+import { lastEmoji } from '../src/lib/emoji';
 import { normalizeMapData } from '../src/lib/mapData';
 import type { InventoryDevice } from '../src/types/map';
 
 test('serwer i frontend tak samo rozumieją, co jest sprzętem IT', () => {
   const frontend = Object.values(ASSET_DEFINITIONS).filter((def) => def.isITAsset);
   assert.deepEqual(frontend.map((def) => def.type).sort(), [...IT_ASSET_TYPES].sort());
+});
+
+test('z wpisanego tekstu zostaje ostatnia emotka', () => {
+  assert.deepEqual(['🚜🤖', 'abc 1', '⚙️x', '👷🏽‍♀️', ''].map(lastEmoji), ['🤖', '', '⚙️', '👷🏽‍♀️', '']);
 });
 
 describe('model mapy', () => {
@@ -55,7 +60,7 @@ describe('model mapy', () => {
   });
 
   test('własny rodzaj: nazwa i kolor zostają w obiekcie, sprzęt trafia do ewidencji', () => {
-    const base = { width: 100, height: 40, color: '#b4544f' };
+    const base = { width: 100, height: 40, color: '#b4544f', icon: '⚙️' };
     map.customAssets = [
       { ...base, id: 'a', name: 'Prasa 1', isDevice: false },
       { ...base, id: 'b', name: 'Tablet', isDevice: true }
@@ -69,6 +74,7 @@ describe('model mapy', () => {
     assert.deepEqual([press.type, press.width, press.height, press.props.borderColor], ['custom_object', 100, 40, '#b4544f']);
     assert.deepEqual(map.elements.map((el) => el.props.label), ['Prasa 1', 'Prasa 2', undefined]);
     assert.equal(tablet.props.serialNumber, 'URZ-01');
+    assert.equal(tablet.props.icon, '⚙️');
     assert.match(inventoryToCSV([tablet]), /"Tablet"/);
     assert.equal(normalizeMapData({ elements: map.elements }).elements[2].props.kind, 'Tablet');
   });

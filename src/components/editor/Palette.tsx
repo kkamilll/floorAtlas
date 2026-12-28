@@ -85,7 +85,7 @@ export function Palette({ customAssets, onCustomAssetsChange, onAdd, onClose }: 
               onDragStart={(e) => e.dataTransfer.setData('application/asset-type', type)}
               onClick={() => onAdd(type)}
             >
-              <AssetIcon type={type} color={custom?.color} />
+              <AssetIcon type={type} color={custom?.color} icon={custom?.icon} />
               <span>
                 {name}
                 <small>

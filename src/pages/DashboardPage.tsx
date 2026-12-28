@@ -66,7 +66,7 @@ function GlobalSearch() {
           title: r.label || r.employee || r.kind || r.model || ASSET_DEFINITIONS[r.type]?.name || r.type,
           subtitle: [`${r.buildingName} › ${r.floorName}`, r.ipAddress].filter(Boolean).join(' · '),
           badge: r.serialNumber,
-          icon: <AssetIcon type={r.type} color={r.color} />
+          icon: <AssetIcon type={r.type} color={r.color} icon={r.icon} />
         }))
       }
       onSelect={(id) => {

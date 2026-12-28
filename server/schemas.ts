@@ -86,7 +86,8 @@ export const CustomAssetSchema = z.object({
   width: dimension,
   height: dimension,
   color: z.string().regex(/^#[0-9a-f]{6}$/i, 'Nieprawidłowy kolor.'),
-  isDevice: z.boolean().default(false)
+  isDevice: z.boolean().default(false),
+  icon: z.string().max(32, 'Wybierz jedną emotkę.').default('')
 });
 
 /** Podkład może być większy od obiektów: obejmuje cały zakład. */

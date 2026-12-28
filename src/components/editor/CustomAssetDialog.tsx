@@ -5,6 +5,7 @@ import { SWATCHES } from '../../lib/colors';
 import { api, errorMessage } from '../../services/api';
 import type { CustomAsset } from '../../types/map';
 import { ColorPicker } from '../ui/ColorPicker';
+import { EmojiPicker } from '../ui/EmojiPicker';
 import { useFeedback } from '../ui/Feedback';
 import { Modal } from '../ui/Modal';
 
@@ -24,6 +25,7 @@ export function CustomAssetDialog({ asset, onClose, onSaved }: CustomAssetDialog
   const [width, setWidth] = useState(asset ? inMeters(asset.width) : '2');
   const [height, setHeight] = useState(asset ? inMeters(asset.height) : '1');
   const [color, setColor] = useState(asset?.color ?? SWATCHES[1]);
+  const [icon, setIcon] = useState(asset?.icon ?? '');
   const [isDevice, setIsDevice] = useState(asset?.isDevice ?? false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -47,7 +49,8 @@ export function CustomAssetDialog({ asset, onClose, onSaved }: CustomAssetDialog
       width: Number(width) * PIXELS_PER_METER,
       height: Number(height) * PIXELS_PER_METER,
       color,
-      isDevice
+      isDevice,
+      icon
     };
     void run(() => (asset ? api.updateCustomAsset(asset.id, input) : api.createCustomAsset(input)));
   };
@@ -98,6 +101,7 @@ export function CustomAssetDialog({ asset, onClose, onSaved }: CustomAssetDialog
           {size('Wysokość na planie (m)', height, setHeight)}
         </div>
         <ColorPicker value={color} onChange={setColor} />
+        <EmojiPicker value={icon} onChange={setIcon} />
         <label className="check">
           <input type="checkbox" checked={isDevice} onChange={(e) => setIsDevice(e.target.checked)} />
           To sprzęt: pokazuj w ewidencji (IP, numer seryjny, status)

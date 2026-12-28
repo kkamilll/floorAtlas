@@ -75,12 +75,18 @@ db.exec(`
     width REAL NOT NULL,
     height REAL NOT NULL,
     color TEXT NOT NULL,
-    is_device INTEGER NOT NULL DEFAULT 0
+    is_device INTEGER NOT NULL DEFAULT 0,
+    icon TEXT NOT NULL DEFAULT ''
   );
 
   CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
   CREATE INDEX IF NOT EXISTS idx_rooms_building ON rooms(building_id);
 `);
+
+// Pierwsza wersja tabeli własnych obiektów nie miała emotek.
+if (!db.prepare("SELECT 1 FROM pragma_table_info('custom_assets') WHERE name = 'icon'").get()) {
+  db.exec("ALTER TABLE custom_assets ADD COLUMN icon TEXT NOT NULL DEFAULT ''");
+}
 
 export function transaction<T>(fn: () => T): T {
   db.exec('BEGIN IMMEDIATE');

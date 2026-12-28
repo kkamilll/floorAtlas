@@ -255,6 +255,7 @@ export class MapModel {
     if (custom) {
       props.kind = custom.name;
       props.borderColor = custom.color;
+      if (custom.icon) props.icon = custom.icon;
       if (!custom.isDevice) props.label = custom.name;
     }
     if (def.isITAsset && !props.serialNumber) props.serialNumber = this.nextSerialNumber(type);

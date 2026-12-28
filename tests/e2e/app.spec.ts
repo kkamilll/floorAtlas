@@ -127,10 +127,12 @@ test('nowy obiekt: dodanie do listy, wstawienie i usunięcie z listy', async () 
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nazwa').fill('Tablet magazynowy');
   await dialog.getByLabel('Szerokość (m)').fill('1.5');
+  await dialog.getByRole('button', { name: 'Emotka 📦' }).click();
   await dialog.getByLabel(/To sprzęt/).check();
   await dialog.getByRole('button', { name: 'Dodaj do listy' }).click();
   await page.locator('.palette-item', { hasText: 'Tablet magazynowy' }).click();
   await expect.poll(async () => (await savedElements())[0]?.props.kind).toBe('Tablet magazynowy');
+  expect((await savedElements())[0].props.icon).toBe('📦');
   await page.getByRole('button', { name: 'Ewidencja' }).click();
   await expect(page.getByRole('dialog').getByRole('cell', { name: 'Tablet magazynowy', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');

@@ -198,7 +198,7 @@ export function InventoryModal({
                 <tr key={`${el.floorId}/${el.id}`}>
                   <td data-label="Urządzenie">
                     <div className="device-cell">
-                      <AssetIcon type={el.type} color={p.borderColor} />
+                      <AssetIcon type={el.type} color={p.borderColor} icon={p.icon} />
                       <div>
                         {typeName(el)}
                         <small>{p.model}</small>
