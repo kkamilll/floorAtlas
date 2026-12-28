@@ -22,7 +22,7 @@ interface DemoData {
   customAssets: CustomAsset[];
 }
 
-export class DemoError extends Error {
+class DemoError extends Error {
   constructor(
     readonly status: number,
     message: string
@@ -94,7 +94,13 @@ export class DemoBackend {
   private async handle(method: string, path: string, body: unknown): Promise<unknown> {
     const url = new URL(path, 'http://demo');
     const [resource, id = '', part, detail] = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
-    const data = (await this.storage.get<DemoData>('data')) ?? initialData();
+    let stored = await this.storage.get<DemoData>('data');
+    if (!stored) {
+      // Od razu do pamięci: przykłady tworzone przy każdym zapytaniu miałyby za każdym razem inną wersję.
+      stored = initialData();
+      await this.storage.set('data', stored);
+    }
+    const data = stored;
     const input = body as Record<string, never>;
     const save = async <T>(answer: T) => {
       await this.storage.set('data', data);

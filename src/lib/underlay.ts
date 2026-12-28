@@ -1,7 +1,7 @@
 import { PIXELS_PER_METER, centerOf, type Bounds, type Point } from '../engine/geometry';
 import type { Underlay } from '../types/map';
 
-export type UnderlayPlacement = Omit<Underlay, 'version'>;
+type UnderlayPlacement = Omit<Underlay, 'version'>;
 
 const MIN_SIZE = 10;
 const MAX_SIZE = 40000;

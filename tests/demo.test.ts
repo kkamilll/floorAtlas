@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { DemoBackend } from '../src/demo/backend';
 import { memoryStorage, type DemoStorage } from '../src/demo/storage';
 
@@ -24,6 +25,7 @@ test('demo startuje z przykładami bez logowania', async () => {
 test('plan zostaje po ponownym otwarciu, a zapis z innego okna jest wykrywany', async () => {
   const { savedAt } = await call('GET', '/floors/plant_hall/state');
   const plan = { elements: [], cables: [], baseVersion: savedAt };
+  await sleep(5); // pierwsza zmiana przychodzi później niż wczytanie planu
   await call('PUT', '/floors/plant_hall/state', plan);
   await assert.rejects(call('PUT', '/floors/plant_hall/state', plan), { status: 409 });
   demo = new DemoBackend(storage);

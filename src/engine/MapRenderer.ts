@@ -23,7 +23,7 @@ export interface SmartGuide {
 }
 
 /** Odcinek zaznaczany na podkładzie, żeby ustawić jego skalę. */
-export interface Measure {
+interface Measure {
   from: Point;
   to: Point;
   done: boolean;
