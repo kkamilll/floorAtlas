@@ -1,8 +1,10 @@
 # floorAtlas
 
-[![CI](https://github.com/kkamilll/OfficeMaps/actions/workflows/ci.yml/badge.svg)](https://github.com/kkamilll/OfficeMaps/actions/workflows/ci.yml)
+[![CI](https://github.com/kkamilll/floorAtlas/actions/workflows/ci.yml/badge.svg)](https://github.com/kkamilll/floorAtlas/actions/workflows/ci.yml)
 
 Plany biur i hal, okablowanie i ewidencja sprzętu IT w przeglądarce.
+
+**[Otwórz demo](https://kkamilll.github.io/floorAtlas/)** (plany zapisują się tylko w Twojej przeglądarce)
 
 ![floorAtlas, edytor planu piętra](docs/screenshot.png)
 
@@ -50,7 +52,7 @@ docker build -t flooratlas .
 docker run -d -p 3000:3000 -v flooratlas-data:/app/data -e SETUP_TOKEN=<losowy-ciag> flooratlas
 ```
 
-Kolejne kroki, także włączenie demo, są w [TODO.md](TODO.md).
+Kolejne kroki są w [TODO.md](TODO.md).
 
 ## Bezpieczeństwo
 
