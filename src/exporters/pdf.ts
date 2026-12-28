@@ -160,7 +160,7 @@ export function exportPDF(engine: OfficeCanvas, floorName: string) {
 
     ctx.fillStyle = '#2f6ea5';
     ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText('FLOORATLAS — PLAN PIĘTRA', tbX + 24, footY + 38);
+    ctx.fillText('floorAtlas — plan piętra', tbX + 24, footY + 38);
 
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 28px "Segoe UI", system-ui, sans-serif';

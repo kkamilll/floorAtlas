@@ -10,11 +10,13 @@ import type { Underlay } from '../types/map';
 
 async function loadImage(floorId: string, version: string): Promise<HTMLImageElement> {
   const image = new Image();
-  image.src = api.underlayImageUrl(floorId, version);
   try {
+    image.src = await api.underlayImageUrl(floorId, version);
     await image.decode();
   } catch {
     throw new Error('Nie udało się wczytać podkładu. Odśwież stronę.');
+  } finally {
+    if (image.src.startsWith('blob:')) URL.revokeObjectURL(image.src);
   }
   return image;
 }

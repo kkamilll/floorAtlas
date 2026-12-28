@@ -11,6 +11,7 @@ import { useFeedback } from '../components/ui/Feedback';
 import { Logo } from '../components/ui/Logo';
 import { SearchBox } from '../components/ui/SearchBox';
 import { ASSET_DEFINITIONS } from '../data/assets';
+import { IS_DEMO } from '../lib/demo';
 import { exportCSV } from '../exporters/csv';
 import { openFloor } from '../hooks/useRoute';
 import { Autosaver } from '../services/Autosaver';
@@ -184,6 +185,12 @@ export function DashboardPage({ shell }: { shell: AppShell }) {
               Spróbuj ponownie
             </button>
           </div>
+        )}
+        {IS_DEMO && (
+          <p className="demo-note">
+            To wersja demo. Możesz wszystko zmieniać: plany zapisują się tylko w tej przeglądarce i nikt poza
+            Tobą ich nie widzi.
+          </p>
         )}
         {!overview && !error && <p className="muted">Ładowanie…</p>}
 

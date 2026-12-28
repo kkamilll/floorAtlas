@@ -1,3 +1,4 @@
+import { IS_DEMO } from '../lib/demo';
 import type {
   AuthSessionState,
   CustomAsset,
@@ -11,6 +12,13 @@ import type {
   Underlay,
   UserRole
 } from '../types/map';
+
+/** Osobny plik, wczytywany tylko w wersji demo. */
+const demoBackend = IS_DEMO
+  ? Promise.all([import('../demo/backend'), import('../demo/storage')]).then(
+      ([{ DemoBackend }, { browserStorage }]) => new DemoBackend(browserStorage())
+    )
+  : null;
 
 class ApiError extends Error {
   constructor(
@@ -50,6 +58,8 @@ async function request<T>(
   path: string,
   body?: unknown
 ): Promise<T> {
+  if (demoBackend) return (await demoBackend).request(method, path, body) as Promise<T>;
+
   const headers: Record<string, string> = {};
   const isFile = body instanceof Blob;
   if (body !== undefined) headers['Content-Type'] = isFile ? body.type : 'application/json';
@@ -137,9 +147,14 @@ export const api = {
     request<void>('PUT', `/custom-assets/${id(assetId)}`, input),
   deleteCustomAsset: (assetId: string) => request<void>('DELETE', `/custom-assets/${id(assetId)}`),
 
+  /** Tylko w wersji demo: przywraca przykładowe plany. */
+  resetDemo: () => request<void>('POST', '/demo'),
+
   // Podkład
-  underlayImageUrl: (floorId: string, version: string) =>
-    `/api/floors/${id(floorId)}/underlay/image?v=${id(version)}`,
+  underlayImageUrl: async (floorId: string, version: string) =>
+    demoBackend
+      ? URL.createObjectURL(await (await demoBackend).underlayImage(floorId))
+      : `/api/floors/${id(floorId)}/underlay/image?v=${id(version)}`,
   uploadUnderlay: (floorId: string, image: Blob, { x, y, width, height, rotation, opacity }: Omit<Underlay, 'version'>) => {
     const placement = Object.entries({ x, y, width, height, rotation, opacity }).map(([k, v]) => [k, String(v)]);
     return request<Underlay>('PUT', `/floors/${id(floorId)}/underlay/image?${new URLSearchParams(placement)}`, image);

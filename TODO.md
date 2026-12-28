@@ -2,7 +2,7 @@
 
 ## Publikacja
 
-- [ ] Sprawdzić, czy CI na GitHubie przechodzi (łącznie z obrazem Dockera, który nie był budowany lokalnie)
+- [ ] Włączyć demo: Settings → Pages → Source: GitHub Actions, potem Actions → GitHub Pages → Run workflow
 - [ ] Wybrać hosting z trwałym dyskiem (VPS, Railway, Render, Fly.io) i podłączyć dysk pod `/app/data`
 - [ ] Ustawić `SETUP_TOKEN`, `TRUST_PROXY=true`, `COOKIE_SECURE=true` i HTTPS
 - [ ] Zaplanować `npm run backup` i wysyłanie kopii poza serwer (wymaga konta np. S3 lub Google Drive)

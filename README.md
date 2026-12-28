@@ -1,10 +1,10 @@
-# FloorAtlas
+# floorAtlas
 
-[![CI](https://github.com/kkamilll/Maps/actions/workflows/ci.yml/badge.svg)](https://github.com/kkamilll/Maps/actions/workflows/ci.yml)
+[![CI](https://github.com/kkamilll/OfficeMaps/actions/workflows/ci.yml/badge.svg)](https://github.com/kkamilll/OfficeMaps/actions/workflows/ci.yml)
 
 Plany pięter, okablowanie i ewidencja sprzętu IT w przeglądarce.
 
-![FloorAtlas, edytor planu piętra](docs/screenshot.png)
+![floorAtlas, edytor planu piętra](docs/screenshot.png)
 
 ## Funkcje
 
@@ -55,7 +55,7 @@ Wzór: [`.env.example`](.env.example).
 
 ## Hosting
 
-Potrzebny jest serwer z Node.js lub Dockerem i **trwałym dyskiem**: VPS, Railway, Render albo Fly.io. Hosting samych plików (GitHub Pages, Netlify) nie wystarczy, bo aplikacja ma serwer i bazę SQLite. Uruchamiaj jedną instancję.
+Potrzebny jest serwer z Node.js lub Dockerem i **trwałym dyskiem**: VPS, Railway, Render albo Fly.io. Na hostingu samych plików (GitHub Pages) działa tylko wersja demo. Uruchamiaj jedną instancję.
 
 ```bash
 docker build -t flooratlas .
@@ -65,6 +65,15 @@ docker run -d -p 3000:3000 -v flooratlas-data:/app/data -e SETUP_TOKEN=losowy-ci
 W kontenerze baza leży w `/app/data`. Tam podłącz trwały dysk, z prawem zapisu dla użytkownika `node`.
 
 Przed wystawieniem do internetu: włącz HTTPS, ustaw `SETUP_TOKEN`, `TRUST_PROXY=true` i `COOKIE_SECURE=true` oraz zaplanuj regularne `npm run backup` z kopią poza serwerem.
+
+### Demo na GitHub Pages
+
+Wersja bez serwera i logowania, z przykładową halą i biurem. Zmiany zostają w przeglądarce odwiedzającego.
+
+1. **Settings → Pages → Source:** wybierz **GitHub Actions**.
+2. **Actions → GitHub Pages → Run workflow.** Później demo aktualizuje się po każdym pushu na `main`.
+
+Lokalnie: `npm run build:demo` tworzy gotowe pliki w `dist-demo/`.
 
 ## Bezpieczeństwo
 

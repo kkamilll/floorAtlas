@@ -16,6 +16,7 @@
     "test:e2e": "playwright test",
     "build": "npm run typecheck && npm run build:client && npm run build:server",
     "build:client": "vite build",
+    "build:demo": "vite build --mode demo --base ./ --outDir dist-demo",
     "build:server": "tsc -p tsconfig.server.json",
     "start": "node --env-file-if-exists=.env dist-server/index.js",
     "backup": "node --env-file-if-exists=.env scripts/backup.mjs",

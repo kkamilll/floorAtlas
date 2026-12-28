@@ -44,7 +44,7 @@ async function encode(canvas: HTMLCanvasElement): Promise<UnderlayImage> {
 async function openPdf(file: File): Promise<UnderlayFile> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.min.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-  const resources = new URL('/pdfjs/', location.href).href;
+  const resources = new URL(`${import.meta.env.BASE_URL}pdfjs/`, location.href).href;
   let pdf: PDFDocumentProxy;
   const task = pdfjs.getDocument({
     data: await file.arrayBuffer(),

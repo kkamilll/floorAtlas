@@ -3,7 +3,7 @@ import { config } from './config.js';
 import { db } from './db.js';
 
 const server = createApp().listen(config.port, () => {
-  console.log(`FloorAtlas działa: http://localhost:${config.port}`);
+  console.log(`floorAtlas działa: http://localhost:${config.port}`);
   console.log(`Baza danych:     ${config.dbPath}`);
   if (config.isProduction && !config.setupToken && !db.prepare('SELECT 1 FROM users LIMIT 1').get()) {
     console.warn(

@@ -191,9 +191,9 @@ export function EditorPage({ shell, floorId, focusId }: EditorPageProps) {
   const floor = floors.find((f) => f.id === floorId);
   const floorName = floor?.name ?? 'Plan piętra';
   useEffect(() => {
-    document.title = `${floorName} — FloorAtlas`;
+    document.title = `${floorName} — floorAtlas`;
     return () => {
-      document.title = 'FloorAtlas';
+      document.title = 'floorAtlas';
     };
   }, [floorName]);
 

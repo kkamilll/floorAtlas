@@ -122,3 +122,13 @@
     gap: 12px 28px;
   }
 }
+
+.demo-note {
+  margin-bottom: 20px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--text-soft);
+  font-size: 0.8125rem;
+}

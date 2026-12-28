@@ -1,6 +1,7 @@
-import { CircleHelp, CircleUser, LogOut, Moon, Sun, Users } from 'lucide-react';
+import { CircleHelp, CircleUser, LogOut, Moon, RotateCcw, Sun, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { AppShell } from '../App';
+import { IS_DEMO } from '../lib/demo';
 import { Menu, MenuItem } from './ui/Menu';
 
 export const ROLE_NAMES = { admin: 'Admin', editor: 'Edytor', viewer: 'Podgląd' } as const;
@@ -12,12 +13,14 @@ export function UserMenu({ shell, children }: { shell: AppShell; children?: Reac
     <Menu label={<CircleUser size={18} />} title="Menu" buttonClass="btn-icon">
       <div className="menu-heading">
         <strong>{user.username}</strong>
-        <small>{ROLE_NAMES[user.role]}</small>
+        <small>{IS_DEMO ? 'Plany zostają tylko w tej przeglądarce' : ROLE_NAMES[user.role]}</small>
       </div>
       {children}
-      <MenuItem icon={<Users size={16} />} onClick={shell.openAccounts}>
-        {user.role === 'admin' ? 'Konta' : 'Zmiana hasła'}
-      </MenuItem>
+      {!IS_DEMO && (
+        <MenuItem icon={<Users size={16} />} onClick={shell.openAccounts}>
+          {user.role === 'admin' ? 'Konta' : 'Zmiana hasła'}
+        </MenuItem>
+      )}
       <MenuItem icon={isLight ? <Moon size={16} /> : <Sun size={16} />} onClick={shell.toggleTheme}>
         {isLight ? 'Ciemny motyw' : 'Jasny motyw'}
       </MenuItem>
@@ -25,9 +28,15 @@ export function UserMenu({ shell, children }: { shell: AppShell; children?: Reac
         Legenda i skróty
       </MenuItem>
       <hr />
-      <MenuItem icon={<LogOut size={16} />} onClick={shell.logout}>
-        Wyloguj
-      </MenuItem>
+      {IS_DEMO ? (
+        <MenuItem icon={<RotateCcw size={16} />} onClick={shell.resetDemo}>
+          Przywróć przykład
+        </MenuItem>
+      ) : (
+        <MenuItem icon={<LogOut size={16} />} onClick={shell.logout}>
+          Wyloguj
+        </MenuItem>
+      )}
     </Menu>
   );
 }

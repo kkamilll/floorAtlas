@@ -12,7 +12,7 @@ export function Logo() {
           strokeLinejoin="round"
         />
       </svg>
-      <span>FloorAtlas</span>
+      <span>floorAtlas</span>
     </span>
   );
 }

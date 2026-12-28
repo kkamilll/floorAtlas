@@ -21,6 +21,7 @@ export interface AppShell {
   openAccounts: () => void;
   openHelp: () => void;
   logout: () => void;
+  resetDemo: () => void;
 }
 
 export function App() {
@@ -84,6 +85,23 @@ export function App() {
     toggleTheme,
     openAccounts: () => setDialog('accounts'),
     openHelp: () => setDialog('help'),
+    resetDemo: async () => {
+      const ok = await confirm({
+        title: 'Przywrócić przykładowe plany?',
+        message: 'Twoje zmiany w tej wersji demo znikną. Tego nie da się cofnąć.',
+        confirmLabel: 'Przywróć',
+        danger: true
+      });
+      if (!ok) return;
+      try {
+        Autosaver.discardAll();
+        await api.resetDemo();
+        openDashboard();
+        location.reload();
+      } catch (err) {
+        toast(errorMessage(err), 'error');
+      }
+    },
     logout: async () => {
       try {
         await Autosaver.whenIdle();
