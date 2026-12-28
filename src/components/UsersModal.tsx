@@ -1,281 +1,261 @@
-import React, { useEffect, useState } from 'react';
-import { api } from '../services/api';
+import { KeyRound, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { api, errorMessage } from '../services/api';
 import type { AuthUser, ManagedUser, UserRole } from '../types/map';
+import { ROLE_NAMES } from './UserMenu';
+import { useFeedback } from './ui/Feedback';
+import { Modal } from './ui/Modal';
 
-interface UsersModalProps {
-  open: boolean;
-  currentUser: AuthUser;
-  onClose: () => void;
+const ROLES: UserRole[] = ['admin', 'editor', 'viewer'];
+
+interface Message {
+  kind: 'ok' | 'error';
+  text: string;
 }
 
-const ROLE_LABELS: Record<UserRole, { name: string; desc: string; color: string }> = {
-  admin: { name: 'Admin', desc: '', color: '#10b981' },
-  editor: { name: 'Edytor', desc: '', color: '#14b8a6' },
-  viewer: { name: 'Podgląd', desc: '', color: '#f59e0b' }
-};
+function RoleSelect({
+  value,
+  onChange,
+  label
+}: {
+  value: UserRole;
+  onChange: (r: UserRole) => void;
+  label: string;
+}) {
+  return (
+    <select
+      className="input"
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value as UserRole)}
+    >
+      {ROLES.map((role) => (
+        <option key={role} value={role}>
+          {ROLE_NAMES[role]}
+        </option>
+      ))}
+    </select>
+  );
+}
 
-export const UsersModal: React.FC<UsersModalProps> = ({ open, currentUser, onClose }) => {
+function PasswordInput({
+  value,
+  onChange,
+  isNew
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  isNew?: boolean;
+}) {
+  return (
+    <input
+      type="password"
+      className="input"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={isNew ? 'Min. 8 znaków' : ''}
+      autoComplete={isNew ? 'new-password' : 'current-password'}
+      minLength={isNew ? 8 : 1}
+      maxLength={128}
+      required
+    />
+  );
+}
+
+export function UsersModal({ currentUser, onClose }: { currentUser: AuthUser; onClose: () => void }) {
   const isAdmin = currentUser.role === 'admin';
+  const { confirm } = useFeedback();
   const [users, setUsers] = useState<ManagedUser[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
+  const [draft, setDraft] = useState({ username: '', password: '', role: 'editor' as UserRole });
+  const [own, setOwn] = useState({ current: '', next: '' });
+  const [reset, setReset] = useState<{ userId: number; password: string } | null>(null);
 
-  // Nowe konto
-  const [newUsername, setNewUsername] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [newRole, setNewRole] = useState<UserRole>('editor');
+  const loadUsers = useCallback(async () => {
+    if (isAdmin) setUsers(await api.getUsers());
+  }, [isAdmin]);
 
-  // Zmiana własnego hasła
-  const [currPw, setCurrPw] = useState('');
-  const [nextPw, setNextPw] = useState('');
-
-  const loadUsers = async () => {
-    if (!isAdmin) return;
-    setLoading(true);
+  /** Wykonuje akcję, pokazuje jej wynik i odświeża listę kont. */
+  const run = async (action: () => Promise<unknown>, success: string): Promise<boolean> => {
+    setMessage(null);
     try {
-      const list = await api.getUsers();
-      setUsers(list);
+      await action();
+      await loadUsers();
+      setMessage({ kind: 'ok', text: success });
+      return true;
     } catch (err) {
-      setMsg({ type: 'err', text: err instanceof Error ? err.message : 'Błąd pobierania kont.' });
-    } finally {
-      setLoading(false);
+      setMessage({ kind: 'error', text: errorMessage(err) });
+      return false;
     }
   };
 
   useEffect(() => {
-    if (open) {
-      setMsg(null);
-      loadUsers();
-    }
-  }, [open, isAdmin]);
+    loadUsers().catch((err) => setMessage({ kind: 'error', text: errorMessage(err) }));
+  }, [loadUsers]);
 
-  if (!open) return null;
-
-  const handleCreateUser = async (e: React.FormEvent) => {
+  const createUser = async (e: FormEvent) => {
     e.preventDefault();
-    setMsg(null);
-    try {
-      await api.createUser({ username: newUsername, password: newPassword, role: newRole });
-      setNewUsername('');
-      setNewPassword('');
-      setNewRole('editor');
-      setMsg({ type: 'ok', text: `Utworzono konto "${newUsername}".` });
-      await loadUsers();
-    } catch (err) {
-      setMsg({ type: 'err', text: err instanceof Error ? err.message : 'Nie udało się utworzyć konta.' });
+    if (await run(() => api.createUser(draft), `Dodano konto ${draft.username}.`)) {
+      setDraft({ username: '', password: '', role: 'editor' });
     }
   };
 
-  const handleRoleChange = async (u: ManagedUser, role: UserRole) => {
-    setMsg(null);
-    try {
-      await api.updateUser(u.id, { role });
-      setMsg({ type: 'ok', text: `Zmieniono rolę użytkownika "${u.username}" na ${ROLE_LABELS[role].name}.` });
-      await loadUsers();
-    } catch (err) {
-      setMsg({ type: 'err', text: err instanceof Error ? err.message : 'Błąd zmiany roli.' });
-    }
-  };
-
-  const handleResetUserPw = async (u: ManagedUser) => {
-    const pw = prompt(`Podaj nowe hasło (min. 8 znaków) dla użytkownika "${u.username}":`);
-    if (!pw) return;
-    if (pw.length < 8) {
-      setMsg({ type: 'err', text: 'Hasło musi mieć co najmniej 8 znaków.' });
-      return;
-    }
-    try {
-      await api.updateUser(u.id, { password: pw });
-      setMsg({ type: 'ok', text: `Zresetowano hasło dla "${u.username}".` });
-    } catch (err) {
-      setMsg({ type: 'err', text: err instanceof Error ? err.message : 'Błąd zmiany hasła.' });
-    }
-  };
-
-  const handleDeleteUser = async (u: ManagedUser) => {
-    if (!confirm(`Czy na pewno usunąć konto "${u.username}"?`)) return;
-    setMsg(null);
-    try {
-      await api.deleteUser(u.id);
-      setMsg({ type: 'ok', text: `Usunięto konto "${u.username}".` });
-      await loadUsers();
-    } catch (err) {
-      setMsg({ type: 'err', text: err instanceof Error ? err.message : 'Błąd usuwania konta.' });
-    }
-  };
-
-  const handleChangeOwnPw = async (e: React.FormEvent) => {
+  const changeOwnPassword = async (e: FormEvent) => {
     e.preventDefault();
-    setMsg(null);
-    try {
-      await api.changeOwnPassword(currPw, nextPw);
-      setCurrPw('');
-      setNextPw('');
-      setMsg({ type: 'ok', text: 'Twoje hasło zostało zmienione.' });
-    } catch (err) {
-      setMsg({ type: 'err', text: err instanceof Error ? err.message : 'Błąd zmiany hasła.' });
+    if (await run(() => api.changeOwnPassword(own.current, own.next), 'Hasło zostało zmienione.')) {
+      setOwn({ current: '', next: '' });
     }
   };
 
-  const myRoleInfo = ROLE_LABELS[currentUser.role] || ROLE_LABELS.editor;
+  const resetPassword = async (e: FormEvent, user: ManagedUser) => {
+    e.preventDefault();
+    if (!reset) return;
+    if (
+      await run(
+        () => api.updateUser(user.id, { password: reset.password }),
+        `Nowe hasło dla ${user.username} zapisane.`
+      )
+    ) {
+      setReset(null);
+    }
+  };
+
+  const deleteUser = async (user: ManagedUser) => {
+    const ok = await confirm({
+      title: 'Usunąć konto?',
+      message: `Konto ${user.username} straci dostęp od razu.`,
+      confirmLabel: 'Usuń',
+      danger: true
+    });
+    if (ok) await run(() => api.deleteUser(user.id), `Usunięto konto ${user.username}.`);
+  };
 
   return (
-    <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal-window" style={{ maxWidth: 720, height: 'auto', maxHeight: '88dvh' }}>
-        <div className="modal-header">
-          <div className="modal-title">
-            <span>Konta</span>
-            <span className="badge-tag" style={{ color: myRoleInfo.color }}>
-              {currentUser.username} · {myRoleInfo.name}
-            </span>
+    <Modal title={isAdmin ? 'Konta' : 'Zmiana hasła'} onClose={onClose}>
+      <div className="modal-body">
+        {message && (
+          <div className={`alert alert-${message.kind}`} role="status">
+            {message.text}
           </div>
-          <button className="btn-icon" style={{ border: 'none', fontSize: '1.2rem' }} onClick={onClose}>
-            &times;
-          </button>
-        </div>
+        )}
 
-        <div className="modal-form-body" style={{ gap: 20 }}>
-          {msg && (
-            <div
-              className={msg.type === 'err' ? 'auth-error' : 'info-banner-ok'}
-            >
-              {msg.text}
-            </div>
-          )}
+        {isAdmin && (
+          <>
+            <section>
+              <h3>Użytkownicy</h3>
+              <ul className="user-list">
+                {users.map((user) => (
+                  <li key={user.id}>
+                    <div className="user-row">
+                      <strong>{user.username}</strong>
+                      {user.id === currentUser.id && <span className="tag">Ty</span>}
+                      <span className="spacer" />
+                      <RoleSelect
+                        label={`Rola: ${user.username}`}
+                        value={user.role}
+                        onChange={(role) =>
+                          run(
+                            () => api.updateUser(user.id, { role }),
+                            `${user.username}: ${ROLE_NAMES[role]}.`
+                          )
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="btn-icon"
+                        title="Ustaw nowe hasło"
+                        aria-label={`Ustaw nowe hasło: ${user.username}`}
+                        onClick={() =>
+                          setReset(reset?.userId === user.id ? null : { userId: user.id, password: '' })
+                        }
+                      >
+                        <KeyRound size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-icon danger"
+                        title="Usuń konto"
+                        aria-label={`Usuń konto: ${user.username}`}
+                        disabled={user.id === currentUser.id}
+                        onClick={() => deleteUser(user)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                    {reset?.userId === user.id && (
+                      <form className="inline-form" onSubmit={(e) => resetPassword(e, user)}>
+                        <PasswordInput
+                          isNew
+                          value={reset.password}
+                          onChange={(password) => setReset({ userId: user.id, password })}
+                        />
+                        <button type="submit" className="btn">
+                          Zapisz hasło
+                        </button>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
 
-          {isAdmin && (
-            <>
-              {/* TWORZENIE NOWEGO KONTA */}
-              <div className="users-card-section">
-                <h4 className="section-heading">Nowe konto</h4>
-                <form onSubmit={handleCreateUser} className="users-create-grid">
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label>Login</label>
-                    <input
-                      type="text"
-                      className="form-input"
-                      value={newUsername}
-                      onChange={(e) => setNewUsername(e.target.value)}
-                      placeholder="np. jan.kowalski"
-                      minLength={3}
-                      maxLength={32}
-                      required
-                    />
-                  </div>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label>Hasło</label>
-                    <input
-                      type="password"
-                      className="form-input"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Min. 8 znaków"
-                      minLength={8}
-                      required
-                    />
-                  </div>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label>Rola</label>
-                    <select
-                      className="form-select"
-                      value={newRole}
-                      onChange={(e) => setNewRole(e.target.value as UserRole)}
-                    >
-                      <option value="editor">Edytor</option>
-                      <option value="viewer">Podgląd</option>
-                      <option value="admin">Admin</option>
-                    </select>
-                  </div>
-                  <button type="submit" className="btn btn-primary" style={{ height: 34, alignSelf: 'end' }}>
-                    Dodaj
-                  </button>
-                </form>
-              </div>
+            <section>
+              <h3>Nowe konto</h3>
+              <form className="inline-form" onSubmit={createUser}>
+                <label className="field">
+                  Login
+                  <input
+                    className="input"
+                    value={draft.username}
+                    onChange={(e) => setDraft({ ...draft, username: e.target.value })}
+                    placeholder="np. jan.kowalski"
+                    autoComplete="off"
+                    minLength={3}
+                    maxLength={32}
+                    required
+                  />
+                </label>
+                <label className="field">
+                  Hasło
+                  <PasswordInput
+                    isNew
+                    value={draft.password}
+                    onChange={(password) => setDraft({ ...draft, password })}
+                  />
+                </label>
+                <label className="field">
+                  Rola
+                  <RoleSelect
+                    label="Rola"
+                    value={draft.role}
+                    onChange={(role) => setDraft({ ...draft, role })}
+                  />
+                </label>
+                <button type="submit" className="btn btn-primary">
+                  Dodaj
+                </button>
+              </form>
+            </section>
+          </>
+        )}
 
-              {/* LISTA ISTNIEJĄCYCH KONT */}
-              <div className="users-card-section">
-                <h4 className="section-heading">Użytkownicy ({users.length})</h4>
-                {loading ? (
-                  <div className="text-muted small">Ładowanie...</div>
-                ) : (
-                  <div className="users-list">
-                    {users.map((u) => (
-                      <div key={u.id} className="user-row-item">
-                        <div className="user-row-main">
-                          <strong>{u.username}</strong>
-                          {u.id === currentUser.id && <span className="badge-tag">Ty</span>}
-
-                        </div>
-                        <div className="user-row-actions">
-                          <select
-                            className="form-select"
-                            style={{ width: 'auto', padding: '4px 8px', fontSize: '0.76rem' }}
-                            value={u.role}
-                            onChange={(e) => handleRoleChange(u, e.target.value as UserRole)}
-                          >
-                            <option value="admin">Admin</option>
-                            <option value="editor">Edytor</option>
-                            <option value="viewer">Podgląd</option>
-                          </select>
-                          <button
-                            type="button"
-                            className="btn btn-secondary"
-                            style={{ padding: '4px 9px', fontSize: '0.74rem' }}
-                            onClick={() => handleResetUserPw(u)}
-                          >
-                            Hasło
-                          </button>
-                          {u.id !== currentUser.id && (
-                            <button
-                              type="button"
-                              className="btn btn-danger"
-                              style={{ padding: '4px 9px', fontSize: '0.74rem' }}
-                              onClick={() => handleDeleteUser(u)}
-                            >
-                              Usuń
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-
-          {/* ZMIANA WŁASNEGO HASŁA */}
-          <div className="users-card-section">
-            <h4 className="section-heading">Zmiana hasła</h4>
-            <form onSubmit={handleChangeOwnPw} className="form-row" style={{ alignItems: 'flex-end' }}>
-              <div className="form-group col-6" style={{ marginBottom: 0 }}>
-                <label>Obecne hasło</label>
-                <input
-                  type="password"
-                  className="form-input"
-                  value={currPw}
-                  onChange={(e) => setCurrPw(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="form-group col-6" style={{ marginBottom: 0 }}>
-                <label>Nowe hasło</label>
-                <input
-                  type="password"
-                  className="form-input"
-                  value={nextPw}
-                  onChange={(e) => setNextPw(e.target.value)}
-                  minLength={8}
-                  required
-                />
-              </div>
-              <button type="submit" className="btn btn-secondary" style={{ height: 34 }}>
-Zapisz
-              </button>
-            </form>
-          </div>
-        </div>
+        <section>
+          {isAdmin && <h3>Twoje hasło</h3>}
+          <form className="inline-form" onSubmit={changeOwnPassword}>
+            <label className="field">
+              Obecne hasło
+              <PasswordInput value={own.current} onChange={(current) => setOwn({ ...own, current })} />
+            </label>
+            <label className="field">
+              Nowe hasło
+              <PasswordInput isNew value={own.next} onChange={(next) => setOwn({ ...own, next })} />
+            </label>
+            <button type="submit" className="btn">
+              Zmień
+            </button>
+          </form>
+        </section>
       </div>
-    </div>
+    </Modal>
   );
-};
+}

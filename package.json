@@ -1,29 +1,39 @@
 {
-  "name": "office-it-maps",
-  "version": "2.0.0",
-  "description": "Nowoczesny, bezpieczny planer rzutu biura i ewidencji sprzętu IT (React + TypeScript + Vite + Express + SQLite)",
+  "name": "flooratlas",
+  "version": "3.0.0",
+  "description": "Plany pięter, okablowanie i ewidencja sprzętu IT",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
-    "dev:server": "tsx watch server/index.ts",
-    "dev:client": "vite",
     "dev": "concurrently -k -n SERVER,CLIENT -c cyan,green \"npm run dev:server\" \"npm run dev:client\"",
-    "build:client": "tsc -p tsconfig.json --noEmit && vite build",
+    "dev:server": "tsx watch --env-file-if-exists=.env server/index.ts",
+    "dev:client": "vite",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit",
+    "test": "tsx --test \"tests/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "build": "npm run typecheck && npm run build:client && npm run build:server",
+    "build:client": "vite build",
     "build:server": "tsc -p tsconfig.server.json",
-    "build": "npm run build:client && npm run build:server",
-    "start": "node dist-server/index.js",
-    "reset-auth": "node -e \"const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync(process.env.DB_PATH||'data/office-maps.db');db.exec('DELETE FROM sessions; DELETE FROM users;');db.close();console.log('Konto zresetowane — odśwież aplikację, aby ustawić nowe hasło.');\""
+    "start": "node --env-file-if-exists=.env dist-server/index.js",
+    "backup": "node --env-file-if-exists=.env scripts/backup.mjs",
+    "reset-auth": "node --env-file-if-exists=.env scripts/reset-auth.mjs"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
     "express": "^5.1.0",
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.1.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "read-excel-file": "^9.3.32",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/cookie-parser": "^1.4.8",
     "@types/express": "^5.0.1",
     "@types/node": "^22.14.0",
@@ -31,6 +41,7 @@
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.2",
+    "pdfjs-dist": "^6.5.438",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "vite": "^6.2.3"

@@ -7,14 +7,17 @@ dist-server/
 build/
 
 # Database & local runtime data
-data/*.db
-data/*.db-shm
-data/*.db-wal
+/data/
 
 # Environment
 .env
 .env.*
 !.env.example
+
+# Browser tests
+.e2e-data/
+test-results/
+playwright-report/
 
 # Logs
 *.log

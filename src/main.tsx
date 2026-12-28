@@ -1,10 +1,16 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './styles/base.css';
+import './styles/auth.css';
+import './styles/dashboard.css';
+import './styles/editor.css';
 import { App } from './App';
-import './styles/global.css';
+import { FeedbackProvider } from './components/ui/Feedback';
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <FeedbackProvider>
+      <App />
+    </FeedbackProvider>
+  </StrictMode>
 );

@@ -1,14 +1,18 @@
 import crypto from 'node:crypto';
-import type { Request, Response, NextFunction } from 'express';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import { config } from './config.js';
 import { db } from './db.js';
+import { HttpError, safeEqual } from './http.js';
 
-export const SESSION_COOKIE_NAME = 'office_maps_sid';
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 dni
+const SESSION_COOKIE_NAME = 'flooratlas_sid';
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 dni od ostatniej aktywności
+
+export type UserRole = 'admin' | 'editor' | 'viewer';
 
 export interface AuthUser {
   id: number;
   username: string;
-  role: string;
+  role: UserRole;
 }
 
 export interface AuthedRequest extends Request {
@@ -36,7 +40,7 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return crypto.timingSafeEqual(actualBuf, expectedBuf);
 }
 
-export function hashSessionToken(token: string): string {
+function hashSessionToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
@@ -57,45 +61,49 @@ export function createSession(userId: number): { token: string; csrfToken: strin
   return { token, csrfToken, expiresAt };
 }
 
-export function setSessionCookie(req: Request, res: Response, token: string, expiresAt: number) {
-  const isSecure = req.secure || process.env.COOKIE_SECURE === 'true';
-  res.cookie(SESSION_COOKIE_NAME, token, {
+function cookieOptions(req: Request) {
+  return {
     httpOnly: true,
     sameSite: 'lax',
-    secure: isSecure,
-    path: '/',
-    expires: new Date(expiresAt)
-  });
+    secure: req.secure || config.forceSecureCookie,
+    path: '/'
+  } as const;
+}
+
+export function setSessionCookie(req: Request, res: Response, token: string, expiresAt: number) {
+  res.cookie(SESSION_COOKIE_NAME, token, { ...cookieOptions(req), expires: new Date(expiresAt) });
 }
 
 export function clearSessionCookie(req: Request, res: Response) {
-  const isSecure = req.secure || process.env.COOKIE_SECURE === 'true';
-  res.clearCookie(SESSION_COOKIE_NAME, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: isSecure,
-    path: '/'
-  });
+  res.clearCookie(SESSION_COOKIE_NAME, cookieOptions(req));
 }
 
-export function getSessionFromRequest(req: Request): { user: AuthUser; csrfToken: string; tokenHash: string } | null {
+export function getSessionFromRequest(
+  req: Request
+): { user: AuthUser; csrfToken: string; tokenHash: string; expiresAt: number } | null {
   const token = req.cookies?.[SESSION_COOKIE_NAME];
   if (!token || typeof token !== 'string' || token.length < 32) return null;
 
   const tokenHash = hashSessionToken(token);
-  const row = db.prepare(`
+  const row = db
+    .prepare(
+      `
     SELECT s.token_hash, s.csrf_token, s.expires_at, u.id, u.username, u.role
     FROM sessions s
     JOIN users u ON u.id = s.user_id
     WHERE s.token_hash = ?
-  `).get(tokenHash) as {
-    token_hash: string;
-    csrf_token: string;
-    expires_at: number;
-    id: number;
-    username: string;
-    role: string;
-  } | undefined;
+  `
+    )
+    .get(tokenHash) as
+    | {
+        token_hash: string;
+        csrf_token: string;
+        expires_at: number;
+        id: number;
+        username: string;
+        role: UserRole;
+      }
+    | undefined;
 
   if (!row) return null;
   if (row.expires_at < Date.now()) {
@@ -106,50 +114,52 @@ export function getSessionFromRequest(req: Request): { user: AuthUser; csrfToken
   return {
     user: { id: row.id, username: row.username, role: row.role },
     csrfToken: row.csrf_token,
-    tokenHash: row.token_hash
+    tokenHash: row.token_hash,
+    expiresAt: row.expires_at
   };
+}
+
+/** Przedłuża używaną sesję, żeby nie wygasła w trakcie pracy. Zapis najwyżej raz na kilka dni. */
+function extendSession(req: Request, res: Response, tokenHash: string, expiresAt: number) {
+  if (expiresAt - Date.now() > SESSION_TTL_MS / 2) return;
+  const renewed = Date.now() + SESSION_TTL_MS;
+  db.prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ?').run(renewed, tokenHash);
+  setSessionCookie(req, res, req.cookies[SESSION_COOKIE_NAME], renewed);
 }
 
 export function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
   const session = getSessionFromRequest(req);
-  if (!session) {
-    res.status(401).json({ error: 'Wymagane zalogowanie' });
-    return;
-  }
+  if (!session) throw new HttpError(401, 'Sesja wygasła. Zaloguj się ponownie.');
   req.user = session.user;
   req.csrfToken = session.csrfToken;
   req.sessionTokenHash = session.tokenHash;
+  extendSession(req, res, session.tokenHash, session.expiresAt);
   next();
 }
 
-export function requireWriteAccess(req: AuthedRequest, res: Response, next: NextFunction) {
-  if (!req.user || (req.user.role !== 'admin' && req.user.role !== 'editor')) {
-    res.status(403).json({ error: 'Twoje konto ma wyłącznie uprawnienia do podglądu (Viewer).' });
-    return;
-  }
-  next();
-}
-
-export function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
-  if (!req.user || req.user.role !== 'admin') {
-    res.status(403).json({ error: 'Wymagane uprawnienia administratora.' });
-    return;
+export function requireCsrf(req: AuthedRequest, _res: Response, next: NextFunction) {
+  if (!req.csrfToken || !safeEqual(req.get('x-csrf-token') || '', req.csrfToken)) {
+    throw new HttpError(403, 'Nieprawidłowy token CSRF. Odśwież stronę.');
   }
   next();
 }
 
-export function requireCsrf(req: AuthedRequest, res: Response, next: NextFunction) {
-  const headerToken = req.get('x-csrf-token');
-  const expected = req.csrfToken;
-  if (!headerToken || !expected) {
-    res.status(403).json({ error: 'Brak prawidłowego tokenu CSRF' });
-    return;
-  }
-  const a = Buffer.from(headerToken);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    res.status(403).json({ error: 'Nieprawidłowy token CSRF' });
-    return;
-  }
-  next();
+function requireRole(roles: UserRole[], message: string) {
+  return (req: AuthedRequest, _res: Response, next: NextFunction) => {
+    if (!req.user || !roles.includes(req.user.role)) throw new HttpError(403, message);
+    next();
+  };
 }
+
+/** Zestawy middleware dla tras: odczyt, edycja map, zarządzanie kontami. */
+export const canRead: RequestHandler[] = [requireAuth];
+export const canWrite: RequestHandler[] = [
+  requireAuth,
+  requireRole(['admin', 'editor'], 'Twoje konto ma uprawnienia tylko do podglądu.'),
+  requireCsrf
+];
+export const adminRead: RequestHandler[] = [
+  requireAuth,
+  requireRole(['admin'], 'Wymagane uprawnienia administratora.')
+];
+export const adminWrite: RequestHandler[] = [...adminRead, requireCsrf];

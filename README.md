@@ -1,34 +1,90 @@
-# Office IT Maps
+# FloorAtlas
 
-Aplikacja webowa do projektowania rzutów budynków i pięter (CAD 2D), dokumentowania okablowania sieciowego oraz ewidencji sprzętu IT.
+[![CI](https://github.com/kkamilll/Maps/actions/workflows/ci.yml/badge.svg)](https://github.com/kkamilll/Maps/actions/workflows/ci.yml)
 
-## Funkcjonalności
-- **Budynki i piętra:** wielobudynkowa struktura, miniatury SVG rzutów, klonowanie pięter, wyszukiwanie sprzętu między budynkami.
-- **Edytor CAD 2D:** 45 gotowych obiektów (IT, sieć, meble, architektura, strefy), rysowanie ścian i pokoi z metrażem (`m²`), Smart Guides, grupowe wyrównywanie, minimapa, `Undo/Redo`, obsługa urządzeń mobilnych i dotykowych.
-- **Sieć i inwentaryzacja:** trasy kablowe (`LAN`, `Fiber`, `230V`, `HDMI`), karty urządzeń IT (pracownik, model, IP, MAC, S/N, port switcha) oraz filtrowana ewidencja.
-- **Eksport:** wielostronicowy raport **PDF A4** (rzut + legenda + tabela sprzętu), **PNG**, **CSV** i **JSON**.
-- **Konta i uprawnienia:** role `Admin`, `Edytor` i `Podgląd` (tylko odczyt i eksport).
+Plany pięter, okablowanie i ewidencja sprzętu IT w przeglądarce.
 
-## Architektura i bezpieczeństwo
-- **Stack:** React 19, TypeScript 5, Vite 6, HTML5 Canvas 2D · Node.js (≥ 22.5), Express 5, natywne SQLite (`node:sqlite`, tryb WAL).
-- **Bezpieczeństwo:** hashowanie haseł `scrypt` (`timing-safe`), sesje `HttpOnly` (SHA-256 w bazie), ochrona CSRF, walidacja `Zod 4`, `Helmet` (CSP), rate limiting, prepared statements oraz opcjonalny `SETUP_TOKEN` przy pierwszej konfiguracji.
+![FloorAtlas, edytor planu piętra](docs/screenshot.png)
+
+## Funkcje
+
+- **Budynki i piętra** z miniaturami, klonowaniem i wyszukiwarką sprzętu we wszystkich budynkach.
+- **Edytor planu:** ściany i pokoje w metrach, 52 obiekty, prowadnice, wyrównywanie, warstwy, minimapa, cofanie zmian, obsługa dotyku.
+- **Mapa zakładu:** hale do setek metrów, stanowiska z automatyczną numeracją i powielaniem w rzędzie, maszyny, regały; obrys linii produkcyjnej jest opcjonalny.
+- **Własne obiekty:** przycisk „Nowy obiekt” dodaje do listy rodzaj z nazwą, wymiarami i kolorem, wspólny dla wszystkich pięter.
+- **Podkład:** rzut z PDF, skanu lub zdjęcia pod planem; skalę ustawia się, wskazując odcinek o znanej długości.
+- **Sieć i sprzęt:** kable LAN, światłowód, 230 V i HDMI oraz karty urządzeń (pracownik, model, IP, MAC, S/N, port).
+- **Ewidencja:** lista sprzętu z piętra lub ze wszystkich budynków, filtry, sortowanie, wykrywanie powtórzonych IP, MAC i S/N.
+- **Import z Excela:** sprzęt z pliku `.xlsx` lub `.csv` z podglądem; ponowny import aktualizuje dane po numerze seryjnym lub MAC.
+- **Eksport:** raport PDF A4, PNG, CSV i JSON (JSON można wczytać z powrotem).
+- **Konta:** Admin, Edytor, Podgląd.
+- **Zapis automatyczny** z ostrzeżeniem, gdy ten sam plan zmienił ktoś inny.
 
 ## Uruchomienie
+
+Wymaga Node.js 22.13 lub nowszego.
 
 ```bash
 npm install
 npm run build
-npm start
+npm start    # http://localhost:3000
 ```
 
-Aplikacja uruchamia się pod adresem `http://localhost:3000`. Przy pierwszym wejściu tworzone jest konto administratora.
+Przy pierwszym wejściu założysz konto administratora.
 
 | Komenda | Opis |
 | --- | --- |
-| `npm run dev` | Tryb developerski (`localhost:5173` + API `localhost:3000`) |
-| `npm run build` | Kompilacja frontendu (`dist/`) i serwera (`dist-server/`) |
-| `npm run reset-auth` | Reset kont i sesji bez usuwania zapisanych map |
+| `npm run dev` | Praca nad kodem: `localhost:5173`, API na `localhost:3000` |
+| `npm test` | Testy API, modelu mapy i autozapisu |
+| `npm run test:e2e` | Testy w przeglądarce; wcześniej `npm run build` i raz `npx playwright install chromium` |
+| `npm run build` | Sprawdzenie typów i kompilacja do `dist/` i `dist-server/` |
+| `npm run backup` | Kopia bazy do `data/backups/`, także przy działającym serwerze |
+| `npm run reset-auth` | Usuwa konta i sesje, zostawia plany |
 
-## Konfiguracja i wdrożenie
-Zmienne środowiskowe (wzór w `.env.example`): `PORT`, `DB_PATH`, `TRUST_PROXY`, `COOKIE_SECURE`, `SETUP_TOKEN`.  
-Dane zapisywane są w pliku SQLite (`./data/office-maps.db`) — do hostingu wystarczy VPS lub platforma z trwałym wolumenem (Railway, Render, Fly.io).
+## Konfiguracja
+
+Wzór: [`.env.example`](.env.example).
+
+| Zmienna | Opis |
+| --- | --- |
+| `PORT` | Port serwera, domyślnie `3000` |
+| `DB_PATH` | Plik bazy, domyślnie `data/flooratlas.db` (lub `office-maps.db` albo `biuromap.db` ze starszej wersji, jeśli istnieje) |
+| `SETUP_TOKEN` | Token wymagany przy zakładaniu pierwszego konta |
+| `TRUST_PROXY` | `true` za reverse proxy |
+| `COOKIE_SECURE` | `true`, gdy strona działa po HTTPS |
+
+## Hosting
+
+Potrzebny jest serwer z Node.js lub Dockerem i **trwałym dyskiem**: VPS, Railway, Render albo Fly.io. Hosting samych plików (GitHub Pages, Netlify) nie wystarczy, bo aplikacja ma serwer i bazę SQLite. Uruchamiaj jedną instancję.
+
+```bash
+docker build -t flooratlas .
+docker run -d -p 3000:3000 -v flooratlas-data:/app/data -e SETUP_TOKEN=losowy-ciag flooratlas
+```
+
+W kontenerze baza leży w `/app/data`. Tam podłącz trwały dysk, z prawem zapisu dla użytkownika `node`.
+
+Przed wystawieniem do internetu: włącz HTTPS, ustaw `SETUP_TOKEN`, `TRUST_PROXY=true` i `COOKIE_SECURE=true` oraz zaplanuj regularne `npm run backup` z kopią poza serwerem.
+
+## Bezpieczeństwo
+
+Hasła haszowane scryptem, sesje w ciasteczkach HttpOnly (w bazie tylko ich skróty), role sprawdzane na serwerze, ochrona CSRF, CSP, limit nieudanych logowań i zapytań. Zmiana hasła wylogowuje pozostałe urządzenia. Publicznej rejestracji nie ma, konta zakłada administrator.
+
+## Budowa
+
+React 19, TypeScript, Vite i Canvas 2D; Express 5 i wbudowane w Node.js SQLite.
+
+```
+server/         API, sesje, baza
+src/engine/     silnik mapy: geometria → model → kamera → rysowanie → obsługa myszy i dotyku
+src/pages/      ekrany: logowanie, budynki, edytor
+src/exporters/  PDF, PNG, CSV, JSON
+scripts/        kopia bazy, reset kont
+tests/          testy API, modelu mapy, autozapisu i w przeglądarce (e2e/)
+```
+
+Plany rozwoju: [TODO.md](TODO.md).
+
+## Autor i licencja
+
+[Kamil](https://github.com/kkamilll). Licencja [MIT](LICENSE).

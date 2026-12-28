@@ -1,114 +1,135 @@
 import { z } from 'zod';
 
+z.config(z.locales.pl());
+
+const username = z
+  .string()
+  .trim()
+  .min(3, 'Login musi mieć co najmniej 3 znaki.')
+  .max(32, 'Login może mieć maksymalnie 32 znaki.')
+  .regex(/^[a-zA-Z0-9_.-]+$/, 'Login może zawierać tylko litery, cyfry oraz znaki _ . -');
+
+const newPassword = z
+  .string()
+  .min(8, 'Hasło musi mieć co najmniej 8 znaków.')
+  .max(128, 'Hasło jest zbyt długie.');
+
+const role = z.enum(['admin', 'editor', 'viewer']);
+
+export const IdSchema = z
+  .string()
+  .max(64, 'Nieprawidłowy identyfikator.')
+  .regex(/^[a-zA-Z0-9_-]+$/, 'Nieprawidłowy identyfikator.');
+
+export const UserIdSchema = z.coerce.number('Nieprawidłowe ID użytkownika.').int().positive();
+
 export const AuthSetupSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(3, 'Nazwa użytkownika musi mieć co najmniej 3 znaki')
-    .max(32, 'Nazwa użytkownika może mieć maksymalnie 32 znaki')
-    .regex(/^[a-zA-Z0-9_.-]+$/, 'Dozwolone tylko litery, cyfry oraz znaki _ . -'),
-  password: z
-    .string()
-    .min(8, 'Hasło musi mieć co najmniej 8 znaków')
-    .max(128, 'Hasło jest zbyt długie')
+  username,
+  password: newPassword,
+  setupToken: z.string().max(256).optional().default('')
 });
 
 export const AuthLoginSchema = z.object({
-  username: z.string().trim().min(1).max(32),
-  password: z.string().min(1).max(128)
-});
-
-export const UserRoleSchema = z.enum(['admin', 'editor', 'viewer']);
-
-export const UserCreateSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(3, 'Login musi mieć min. 3 znaki')
-    .max(32, 'Login może mieć maks. 32 znaki')
-    .regex(/^[a-zA-Z0-9_.-]+$/, 'Dozwolone tylko litery, cyfry oraz znaki _ . -'),
-  password: z.string().min(8, 'Hasło musi mieć co najmniej 8 znaków').max(128),
-  role: UserRoleSchema.default('editor')
-});
-
-export const UserUpdateSchema = z.object({
-  role: UserRoleSchema.optional(),
-  password: z.string().min(8, 'Hasło musi mieć co najmniej 8 znaków').max(128).optional()
+  username: z.string('Podaj login i hasło.').trim().min(1, 'Podaj login i hasło.').max(32),
+  password: z.string('Podaj login i hasło.').min(1, 'Podaj login i hasło.').max(128)
 });
 
 export const ChangeOwnPasswordSchema = z.object({
   currentPassword: z.string().min(1).max(128),
-  newPassword: z.string().min(8, 'Nowe hasło musi mieć co najmniej 8 znaków').max(128)
+  newPassword
 });
 
-export const IdSchema = z
-  .string()
-  .min(1)
-  .max(64)
-  .regex(/^[a-zA-Z0-9_-]+$/, 'Nieprawidłowy identyfikator');
+export const UserCreateSchema = z.object({ username, password: newPassword, role: role.default('editor') });
+export const UserUpdateSchema = z.object({ role: role.optional(), password: newPassword.optional() });
 
-export const RoomIdSchema = IdSchema;
+export const SearchTypesSchema = z
+  .string()
+  .max(2000)
+  .default('')
+  .transform((list) => list.split(',').filter(Boolean));
+
+const buildingFields = {
+  name: z.string().trim().min(1, 'Podaj nazwę budynku.').max(100),
+  address: z.string().trim().max(180),
+  description: z.string().trim().max(300)
+};
 
 export const BuildingCreateSchema = z.object({
-  name: z.string().trim().min(1, 'Podaj nazwę budynku').max(100),
-  address: z.string().trim().max(180).optional().default(''),
-  description: z.string().trim().max(300).optional().default('')
+  name: buildingFields.name,
+  address: buildingFields.address.default(''),
+  description: buildingFields.description.default('')
 });
+export const BuildingUpdateSchema = z.object(buildingFields).partial();
 
-export const BuildingUpdateSchema = BuildingCreateSchema.partial();
+const floorFields = {
+  buildingId: IdSchema,
+  name: z.string().trim().min(1, 'Podaj nazwę piętra.').max(100),
+  floorNumber: z.number().int().min(-10).max(200),
+  description: z.string().trim().max(240)
+};
 
 export const FloorCreateSchema = z.object({
-  buildingId: IdSchema,
-  name: z.string().trim().min(1, 'Podaj nazwę piętra / pomieszczenia').max(100),
-  floorNumber: z.number().int().min(-10).max(200).optional().default(0),
-  description: z.string().trim().max(240).optional().default(''),
-  template: z.enum(['empty', 'demo', 'clone']).optional().default('empty'),
-  cloneFromRoomId: IdSchema.optional()
+  buildingId: floorFields.buildingId,
+  name: floorFields.name,
+  floorNumber: floorFields.floorNumber.default(0),
+  description: floorFields.description.default(''),
+  cloneFromId: IdSchema.optional()
+});
+export const FloorUpdateSchema = z.object(floorFields).partial();
+
+const coordinate = z.number().min(-50000).max(50000);
+const dimension = z.number().min(4).max(20000);
+const elementId = z.string().min(1).max(80);
+
+export const CustomAssetSchema = z.object({
+  name: z.string('Podaj nazwę obiektu.').trim().min(1, 'Podaj nazwę obiektu.').max(60),
+  width: dimension,
+  height: dimension,
+  color: z.string().regex(/^#[0-9a-f]{6}$/i, 'Nieprawidłowy kolor.'),
+  isDevice: z.boolean().default(false)
 });
 
-export const FloorUpdateSchema = z.object({
-  name: z.string().trim().min(1).max(100).optional(),
-  floorNumber: z.number().int().min(-10).max(200).optional(),
-  description: z.string().trim().max(240).optional(),
-  buildingId: IdSchema.optional()
+/** Podkład może być większy od obiektów: obejmuje cały zakład. */
+const underlaySize = z.coerce.number().min(10).max(40000);
+const underlayPosition = z.coerce.number().min(-100000).max(100000);
+export const UnderlaySchema = z.object({
+  x: underlayPosition,
+  y: underlayPosition,
+  width: underlaySize,
+  height: underlaySize,
+  rotation: z.coerce.number().min(-360).max(360),
+  opacity: z.coerce.number().min(0.05).max(1)
 });
 
-export const RoomSchema = z.object({
-  id: RoomIdSchema,
-  name: z.string().trim().min(1).max(100)
-});
-
-export const RoomsListSchema = z.array(RoomSchema).min(1).max(100);
-
-const ElementPropsSchema = z
-  .record(z.string().max(64), z.union([z.string().max(500), z.number(), z.boolean(), z.null()]))
-  .default({});
-
-export const MapElementSchema = z.object({
-  id: z.string().min(1).max(80),
+const MapElementSchema = z.object({
+  id: elementId,
   type: z.string().min(1).max(64),
-  x: z.number().finite().min(-50000).max(50000),
-  y: z.number().finite().min(-50000).max(50000),
-  width: z.number().finite().min(4).max(20000),
-  height: z.number().finite().min(4).max(20000),
-  rotation: z.number().finite().min(-360).max(360).default(0),
-  locked: z.boolean().optional().default(false),
-  props: ElementPropsSchema
+  x: coordinate,
+  y: coordinate,
+  width: dimension,
+  height: dimension,
+  rotation: z.number().min(-360).max(360).default(0),
+  locked: z.boolean().default(false),
+  props: z
+    .record(z.string().max(64), z.union([z.string().max(500), z.number(), z.boolean(), z.null()]))
+    .default({})
 });
 
-export const CableSchema = z.object({
-  id: z.string().min(1).max(80),
-  fromId: z.string().min(1).max(80),
-  toId: z.string().min(1).max(80),
+const CableSchema = z.object({
+  id: elementId,
+  fromId: elementId,
+  toId: elementId,
   type: z.enum(['lan', 'fiber', 'power', 'hdmi']).default('lan'),
   color: z.string().max(32).optional(),
-  label: z.string().max(120).optional().default('')
+  label: z.string().max(120).default('')
 });
 
-export const RoomStateSchema = z.object({
-  elements: z.array(MapElementSchema).max(2500),
-  cables: z.array(CableSchema).max(5000).default([]),
-  panX: z.number().finite().optional(),
-  panY: z.number().finite().optional(),
-  scale: z.number().finite().min(0.1).max(10).optional()
+export const FloorStateSchema = z.object({
+  elements: z.array(MapElementSchema).max(2500, 'Rzut może mieć maksymalnie 2500 obiektów.'),
+  cables: z.array(CableSchema).max(5000, 'Rzut może mieć maksymalnie 5000 kabli.').default([]),
+  /**
+   * Znacznik wersji, na której klient pracował (`savedAt` z ostatniego odczytu lub zapisu).
+   * Pominięcie pola wymusza nadpisanie.
+   */
+  baseVersion: z.string().max(40).nullable().optional()
 });

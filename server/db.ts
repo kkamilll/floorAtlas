@@ -1,22 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import { config } from './config.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PROJECT_ROOT = path.resolve(__dirname, '..');
-export const DATA_DIR = path.join(PROJECT_ROOT, 'data');
-export const DB_PATH = process.env.DB_PATH || path.join(DATA_DIR, 'office-maps.db');
-
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+if (config.dbPath !== ':memory:') {
+  fs.mkdirSync(path.dirname(path.resolve(config.dbPath)), { recursive: true });
 }
 
-export const db = new DatabaseSync(DB_PATH);
+export const db = new DatabaseSync(config.dbPath);
 
 db.exec(`
   PRAGMA journal_mode = WAL;
   PRAGMA foreign_keys = ON;
+  PRAGMA busy_timeout = 5000;
 
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -44,6 +40,7 @@ db.exec(`
     updated_at TEXT NOT NULL
   );
 
+  -- Tabela pięter (historyczna nazwa „rooms” zachowana dla zgodności z istniejącymi bazami).
   CREATE TABLE IF NOT EXISTS rooms (
     id TEXT PRIMARY KEY,
     building_id TEXT NOT NULL DEFAULT 'bld_main',
@@ -61,83 +58,59 @@ db.exec(`
     FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE
   );
 
+  -- Podkład: obraz rzutu, po którym rysuje się plan, i jego położenie na mapie.
+  CREATE TABLE IF NOT EXISTS room_underlays (
+    room_id TEXT PRIMARY KEY,
+    mime TEXT NOT NULL,
+    image BLOB NOT NULL,
+    placement_json TEXT NOT NULL,
+    version TEXT NOT NULL,
+    FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE
+  );
+
+  -- Własne rodzaje obiektów, wspólne dla wszystkich pięter.
+  CREATE TABLE IF NOT EXISTS custom_assets (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    width REAL NOT NULL,
+    height REAL NOT NULL,
+    color TEXT NOT NULL,
+    is_device INTEGER NOT NULL DEFAULT 0
+  );
+
   CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
+  CREATE INDEX IF NOT EXISTS idx_rooms_building ON rooms(building_id);
 `);
 
-function ensureRoomColumns() {
-  const cols = db.prepare('PRAGMA table_info(rooms)').all() as Array<{ name: string }>;
-  const names = new Set(cols.map((c) => c.name));
-  if (!names.has('building_id')) {
-    db.exec("ALTER TABLE rooms ADD COLUMN building_id TEXT NOT NULL DEFAULT 'bld_main'");
-  }
-  if (!names.has('floor_number')) {
-    db.exec('ALTER TABLE rooms ADD COLUMN floor_number INTEGER NOT NULL DEFAULT 1');
-  }
-  if (!names.has('description')) {
-    db.exec("ALTER TABLE rooms ADD COLUMN description TEXT NOT NULL DEFAULT ''");
-  }
-}
-
-function ensureDefaultBuildingAndMigration() {
-  ensureRoomColumns();
-  const now = new Date().toISOString();
-
-  const bldCount = db.prepare('SELECT COUNT(*) as cnt FROM buildings').get() as { cnt: number };
-  if (bldCount.cnt === 0) {
-    db.prepare(
-      'INSERT INTO buildings (id, name, address, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
-    ).run('bld_main', 'Siedziba Główna', 'Główny budynek biurowy', 'Domyślny budynek organizacji', now, now);
-  }
-
-  const roomCountRow = db.prepare('SELECT COUNT(*) as cnt FROM rooms').get() as { cnt: number };
-  if (roomCountRow.cnt > 0) return;
-
-  const legacyRoomsFile = path.join(DATA_DIR, 'rooms.json');
-  const legacyRoomsDir = path.join(DATA_DIR, 'rooms');
-
-  let rooms: Array<{ id: string; name: string }> = [
-    { id: 'room_default', name: 'Główne Biuro IT (Piętro 1)' }
-  ];
-
-  if (fs.existsSync(legacyRoomsFile)) {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(legacyRoomsFile, 'utf-8'));
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        rooms = parsed.filter((r) => r && typeof r.id === 'string' && typeof r.name === 'string');
-      }
-    } catch {
-      // fallback
-    }
-  }
-
-  const insertRoom = db.prepare(
-    'INSERT OR IGNORE INTO rooms (id, building_id, name, floor_number, description, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-  );
-  const insertState = db.prepare(
-    'INSERT OR IGNORE INTO room_states (room_id, state_json, updated_at) VALUES (?, ?, ?)'
-  );
-
-  db.exec('BEGIN');
+export function transaction<T>(fn: () => T): T {
+  db.exec('BEGIN IMMEDIATE');
   try {
-    rooms.forEach((room, idx) => {
-      insertRoom.run(room.id, 'bld_main', room.name, idx + 1, '', idx, now);
-      const stateFile = path.join(legacyRoomsDir, `${room.id.replace(/[^a-zA-Z0-9_-]/g, '')}.json`);
-      if (fs.existsSync(stateFile)) {
-        try {
-          const parsed = JSON.parse(fs.readFileSync(stateFile, 'utf-8'));
-          if (parsed && Array.isArray(parsed.elements)) {
-            insertState.run(room.id, JSON.stringify(parsed), now);
-          }
-        } catch {
-          // ignore
-        }
-      }
-    });
+    const result = fn();
     db.exec('COMMIT');
+    return result;
   } catch (err) {
     db.exec('ROLLBACK');
-    console.error('[SQLite] Błąd migracji danych:', err);
+    throw err;
   }
 }
 
-ensureDefaultBuildingAndMigration();
+/** Świeża baza dostaje jeden budynek z jednym pustym piętrem. */
+function seedEmptyDatabase() {
+  const { cnt } = db.prepare('SELECT COUNT(*) AS cnt FROM buildings').get() as { cnt: number };
+  if (cnt > 0) return;
+
+  const now = new Date().toISOString();
+  transaction(() => {
+    db.prepare('INSERT INTO buildings (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)').run(
+      'bld_main',
+      'Siedziba główna',
+      now,
+      now
+    );
+    db.prepare(
+      'INSERT OR IGNORE INTO rooms (id, building_id, name, floor_number, updated_at) VALUES (?, ?, ?, ?, ?)'
+    ).run('room_default', 'bld_main', 'Piętro 1', 1, now);
+  });
+}
+
+seedEmptyDatabase();
