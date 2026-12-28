@@ -23,5 +23,5 @@
 ## Kod
 
 - [ ] Podzielić `OfficeCanvas.ts` i `MapRenderer.ts` na mniejsze moduły
-- [ ] Testy w przeglądarce dla obsługi dotyku
+- [ ] Sprawdzić obsługę dotyku i podkład w ciemnym motywie
 - [ ] Aktualizacja do nowych głównych wersji: Vite, TypeScript, helmet, express-rate-limit
