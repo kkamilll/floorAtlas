@@ -227,7 +227,7 @@ describe('import i eksport', () => {
   });
 
   test('nazwy plików bez polskich znaków', () => {
-    assert.equal(slugify('Piętro 1 — Łódź'), 'pietro-1-lodz');
-    assert.equal(slugify('—'), 'plan');
+    assert.equal(slugify('Piętro 1 - Łódź'), 'pietro-1-lodz');
+    assert.equal(slugify('-'), 'plan');
   });
 });

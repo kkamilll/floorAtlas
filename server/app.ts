@@ -63,7 +63,7 @@ export function createApp() {
     throw new HttpError(404, 'Nie znaleziono zasobu.');
   });
 
-  // Zbudowany frontend — w trybie deweloperskim serwuje go Vite.
+  // Zbudowany frontend - w trybie deweloperskim serwuje go Vite.
   if (fs.existsSync(config.distDir)) {
     app.use(
       '/assets',

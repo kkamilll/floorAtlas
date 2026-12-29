@@ -98,7 +98,7 @@ export function InventoryModal({
         className={`mono${repeated ? ' warn' : ''}`}
         title={repeated ? `Powtarza się ${UNIQUE_FIELD_NAMES[field]}` : undefined}
       >
-        {el.props[field] || '—'}
+        {el.props[field] || '-'}
       </td>
     );
   };
@@ -215,7 +215,7 @@ export function InventoryModal({
                   )}
                   <td data-label="Pracownik">
                     <div>
-                      {p.employee || '—'}
+                      {p.employee || '-'}
                       <small>{p.department}</small>
                     </div>
                   </td>
@@ -223,7 +223,7 @@ export function InventoryModal({
                   {uniqueCell(el, 'ipAddress', 'IP')}
                   {uniqueCell(el, 'macAddress', 'MAC')}
                   <td data-label="Port" className="mono">
-                    {p.switchPort || '—'}
+                    {p.switchPort || '-'}
                   </td>
                   <td data-label="Status">
                     <span className="status">

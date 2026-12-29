@@ -160,7 +160,7 @@ export function exportPDF(engine: OfficeCanvas, floorName: string) {
 
     ctx.fillStyle = '#2f6ea5';
     ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText('floorAtlas — plan piętra', tbX + 24, footY + 38);
+    ctx.fillText('floorAtlas - plan piętra', tbX + 24, footY + 38);
 
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 28px "Segoe UI", system-ui, sans-serif';
@@ -201,7 +201,7 @@ export function exportPDF(engine: OfficeCanvas, floorName: string) {
     // Nagłówek strony tabeli
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 28px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(`Ewidencja sprzętu IT — ${floorName}`, margin + 28, margin + 52);
+    ctx.fillText(`Ewidencja sprzętu IT - ${floorName}`, margin + 28, margin + 52);
 
     ctx.fillStyle = '#64748b';
     ctx.font = '500 16px "Segoe UI", system-ui, sans-serif';
@@ -253,12 +253,12 @@ export function exportPDF(engine: OfficeCanvas, floorName: string) {
       const cells = [
         String(num),
         typeName(el),
-        String(p.employee || '—'),
-        String(p.department || '—'),
-        `${p.model || '—'}${p.cpuRam ? ` (${p.cpuRam})` : ''}`,
-        String(p.serialNumber || '—'),
-        String(p.ipAddress || '—'),
-        String(p.switchPort || '—')
+        String(p.employee || '-'),
+        String(p.department || '-'),
+        `${p.model || '-'}${p.cpuRam ? ` (${p.cpuRam})` : ''}`,
+        String(p.serialNumber || '-'),
+        String(p.ipAddress || '-'),
+        String(p.switchPort || '-')
       ];
 
       ctx.fillStyle = '#1e293b';

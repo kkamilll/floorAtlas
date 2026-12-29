@@ -1,4 +1,4 @@
-/** Bezpieczny fragment nazwy pliku, np. „Piętro 1 — Łódź” → „pietro-1-lodz”. */
+/** Bezpieczny fragment nazwy pliku, np. „Piętro 1 - Łódź” → „pietro-1-lodz”. */
 export function slugify(name: string): string {
   const slug = name
     .toLowerCase()

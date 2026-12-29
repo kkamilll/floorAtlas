@@ -5,7 +5,7 @@ interface MenuProps {
   /** Nazwa dla czytników ekranu i podpowiedź, gdy przycisk ma samą ikonę. */
   title: string;
   buttonClass?: string;
-  /** Nie zamykaj po wyborze pozycji — dla list przełączników. */
+  /** Nie zamykaj po wyborze pozycji - dla list przełączników. */
   keepOpen?: boolean;
   children: ReactNode;
 }

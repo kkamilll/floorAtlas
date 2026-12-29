@@ -183,7 +183,7 @@ export class MapRenderer extends MapCamera {
   }
 
   /**
-   * Rysuje sam plan (bez siatki, zaznaczenia i podświetleń) na dowolnym kontekście —
+   * Rysuje sam plan (bez siatki, zaznaczenia i podświetleń) na dowolnym kontekście -
    * używane przez eksport PNG i PDF. `exportScale` decyduje o wielkości podpisów na dużych planach.
    */
   public renderForExport(ctx: CanvasRenderingContext2D, isLight: boolean, exportScale = 1) {

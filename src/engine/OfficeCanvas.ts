@@ -136,7 +136,7 @@ export class OfficeCanvas extends MapRenderer {
     this.render();
   }
 
-  /** Wkleja przy kursorze, a gdy jest on poza mapą — obok oryginału. */
+  /** Wkleja przy kursorze, a gdy jest on poza mapą - obok oryginału. */
   public pasteAtCursor() {
     this.pasteClipboard(
       this.isMouseInside ? this.screenToWorld(this.mouseScreen.x, this.mouseScreen.y) : undefined
@@ -385,7 +385,7 @@ export class OfficeCanvas extends MapRenderer {
     );
   }
 
-  /** Po dotknięciu przeglądarka wysyła też sztuczne zdarzenia myszy — trzeba je pominąć. */
+  /** Po dotknięciu przeglądarka wysyła też sztuczne zdarzenia myszy - trzeba je pominąć. */
   private isEmulatedMouse(): boolean {
     return performance.now() - this.lastTouchTime < 800;
   }
@@ -1060,7 +1060,7 @@ export class OfficeCanvas extends MapRenderer {
   private handleKeyDown(e: KeyboardEvent) {
     const target = e.target as HTMLElement;
     if (target.closest?.('input, textarea, select, [contenteditable]')) return;
-    // Otwarte okno dialogowe przejmuje klawiaturę — inaczej Delete usuwałby obiekty pod nim.
+    // Otwarte okno dialogowe przejmuje klawiaturę - inaczej Delete usuwałby obiekty pod nim.
     if (document.querySelector('dialog[open]')) return;
 
     if (e.code === 'Space') {

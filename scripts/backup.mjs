@@ -1,4 +1,4 @@
-// Spójna kopia bazy — można ją wykonać przy działającym serwerze.
+// Spójna kopia bazy - można ją wykonać przy działającym serwerze.
 import fs from 'node:fs';
 import path from 'node:path';
 import { openDatabase } from './database.mjs';

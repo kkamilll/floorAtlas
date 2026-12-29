@@ -13,7 +13,7 @@ export const DEMO_OFFICE: MapData = {
       height: 480,
       rotation: 0,
       props: {
-        label: 'Open Space — Engineering',
+        label: 'Open Space - Engineering',
         borderColor: '#4a78a6'
       }
     },
@@ -71,7 +71,7 @@ export const DEMO_OFFICE: MapData = {
       props: {
         employee: 'Admin Team',
         department: 'Infrastruktura IT',
-        model: 'Szafa RACK 42U — HP ProLiant DL380',
+        model: 'Szafa RACK 42U - HP ProLiant DL380',
         cpuRam: '2× Xeon Gold / 512GB RAM / 24TB NVMe',
         serialNumber: 'SRV-MAIN-01',
         ipAddress: '192.168.1.10',

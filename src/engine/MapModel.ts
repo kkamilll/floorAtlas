@@ -34,7 +34,7 @@ export function normalizeRotation(deg: number): number {
   return ((deg % 360) + 360) % 360;
 }
 
-/** Dane mapy, zaznaczenie i historia zmian — bez zależności od DOM. */
+/** Dane mapy, zaznaczenie i historia zmian - bez zależności od DOM. */
 export class MapModel {
   public elements: MapElement[] = [];
   public cables: Cable[] = [];
