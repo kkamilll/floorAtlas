@@ -4,7 +4,7 @@
 
 Plany biur i hal, okablowanie i ewidencja sprzętu IT w przeglądarce.
 
-**[Otwórz demo](https://kkamilll.github.io/floorAtlas/)** (plany zapisują się tylko w Twojej przeglądarce)
+**[Demo](https://kkamilll.github.io/floorAtlas/)** (plany zapisują się tylko w Twojej przeglądarce)
 
 ![floorAtlas, edytor planu piętra](docs/screenshot.png)
 
