@@ -1,9 +1,16 @@
 # Hosting
 
-| | GitHub Pages (demo) | Serwer |
-| --- | --- | --- |
-| Dane | w przeglądarce, na jednym urządzeniu | wspólne, SQLite na trwałym dysku |
-| Konta i role | brak | tak |
+## Porównanie
+
+| | GitHub Pages (demo) | Na komputerze (teraz) | Własny serwer (VPS) | Render, Railway, Fly.io | Później: kilka serwerów |
+| --- | --- | --- | --- | --- | --- |
+| Baza | w przeglądarce | SQLite | SQLite | SQLite na płatnym trwałym dysku | PostgreSQL, np. Neon lub Supabase |
+| Gdzie są dane | IndexedDB, tylko na tym urządzeniu | katalog `data/` | wolumen pod `/app/data` albo ścieżka w `DB_PATH` | dysk podłączony do usługi | w usłudze bazodanowej |
+| HTTPS | jest | niepotrzebny | Caddy | jest | jest |
+| Zmiany w kodzie | nie | nie | nie | nie | tak: `server/db.ts` i zapytania w `server/routes/` |
+| Konta i role | brak | tak | tak | tak | tak |
+
+SQLite to jeden plik obsługiwany przez samą aplikację, więc nie trzeba instalować ani opłacać serwera bazy. Wystarcza, dopóki aplikacja działa w jednej kopii.
 
 ## GitHub Pages
 

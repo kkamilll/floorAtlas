@@ -45,7 +45,15 @@ Port, plik bazy i ustawienia serwera opisuje [`.env.example`](.env.example).
 
 ## Hosting
 
-Potrzebny jest serwer z Node.js lub Dockerem i trwałym dyskiem: VPS, Railway, Render albo Fly.io. Na GitHub Pages działa tylko demo, które zapisuje plany w przeglądarce.
+| | Gdzie | Baza | Co trzeba zrobić |
+| --- | --- | --- | --- |
+| **Teraz** | GitHub Pages (demo) | w przeglądarce | nic, publikuje się po `git push` |
+| **Teraz** | Na komputerze | SQLite | patrz Uruchomienie |
+| **Może być** | Własny serwer (VPS) | SQLite | Docker, domena i HTTPS (Caddy) |
+| **Może być** | Render, Railway, Fly.io | SQLite | podłączyć repozytorium i płatny trwały dysk |
+| **Później** | Kilka serwerów | PostgreSQL, np. Neon lub Supabase | zmiany w kodzie zapytań do bazy |
+
+Uruchomienie na serwerze:
 
 ```bash
 docker build -t flooratlas .
