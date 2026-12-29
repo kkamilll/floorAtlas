@@ -49,10 +49,10 @@ Potrzebny jest serwer z Node.js lub Dockerem i trwałym dyskiem: VPS, Railway, R
 
 ```bash
 docker build -t flooratlas .
-docker run -d -p 3000:3000 -v flooratlas-data:/app/data -e SETUP_TOKEN=<losowy-ciag> flooratlas
+docker run -d -p 127.0.0.1:3000:3000 -v flooratlas-data:/app/data -e SETUP_TOKEN=<losowy-ciag> flooratlas
 ```
 
-Kolejne kroki są w [TODO.md](TODO.md).
+Krok po kroku: [docs/hosting.md](docs/hosting.md). Plany: [TODO.md](TODO.md).
 
 ## Bezpieczeństwo
 

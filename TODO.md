@@ -1,6 +1,8 @@
 # TODO
 
-## Publikacja
+## Hosting
+
+Kroki: [docs/hosting.md](docs/hosting.md).
 
 - [ ] Wybrać hosting z trwałym dyskiem (VPS, Railway, Render, Fly.io) i podłączyć dysk pod `/app/data`
 - [ ] Ustawić `SETUP_TOKEN`, `TRUST_PROXY=true`, `COOKIE_SECURE=true` i HTTPS
